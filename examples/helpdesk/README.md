@@ -36,11 +36,11 @@ cargo run -- tickets:stats
 | `POST /api/tickets` | Opens a ticket for `user_id` |
 | `GET /api/tickets/open` | Lists open tickets, high priority first |
 | `GET /api/tickets/{ticket}` | Shows a ticket with its messages and labels |
-| `POST /api/tickets/{ticket}/messages` | Adds a message. Only the owner and the assignee may reply, and not on a locked ticket |
+| `POST /api/tickets/{ticket}/messages` | Adds a message from the owner or the assignee, unless the ticket is locked |
 | `POST /api/tickets/{ticket}/labels` | Adds labels by name and keeps the existing ones |
 | `POST /api/tickets/{ticket}/assign/{agent}` | Assigns the ticket |
 | `POST /api/tickets/{ticket}/close` | Closes, resolves, and locks the ticket |
 
-The routes take a `user_id` in the body instead of a signed-in user to keep the example short. A real application would read the user from `Authenticated<User>`.
+The routes take a `user_id` in the body instead of a signed-in user, and they have no authentication, to keep the example short. Anyone who can reach the server can act as any user, read any ticket, and close or reassign it, so don't deploy it as is. A real application reads the user from `Authenticated<User>` and checks what that user may do on each route.
 
 `cargo test` runs the same flow against a SQLite copy for each test.

@@ -99,7 +99,11 @@ pub struct Reply {
     pub message: String,
 }
 
-/// `POST /api/tickets/{ticket}/messages`: only the owner and the assignee may reply.
+/// `POST /api/tickets/{ticket}/messages`: the owner and the assignee may reply.
+///
+/// The author comes from `user_id` in the body, so this check only keeps honest clients honest.
+/// A real application reads the author from `Authenticated<User>`, and then the same check is an
+/// authorization rule.
 pub async fn reply(ticket: Ticket, Valid(input): Valid<Reply>) -> laravel::Result<Json<Message>> {
     let author = User::find_or_fail(input.user_id).await?;
     let allowed = ticket.user_id == author.id || ticket.assigned_to == Some(author.id);

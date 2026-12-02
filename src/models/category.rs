@@ -2,6 +2,7 @@ use laravel::db::Condition;
 use laravel::model::{BelongsToMany, Faker, IntoCreate, create, factory, model};
 use laravel::time::Timestamp;
 
+use crate::enums::Visibility;
 use crate::models::Ticket;
 
 /// A category that groups tickets. A ticket can have many categorys and a category many tickets.
@@ -28,6 +29,11 @@ impl Category {
     /// Categorys hidden from users.
     pub fn hidden() -> Condition {
         Category::is_visible.eq(false)
+    }
+
+    /// Categorys with the given visibility.
+    pub fn with_visibility(visibility: Visibility) -> Condition {
+        Category::is_visible.eq(visibility.is_visible())
     }
 }
 

@@ -2,7 +2,7 @@
 
 Support tickets for [Laravel Rust](https://laravel.com/rust) applications. Users open tickets, agents answer them with messages, and you sort tickets with categories and labels. Tickets have a status (open, closed, archived), a priority (low, normal, high), resolved and locked flags, and an optional assignee.
 
-This crate is the Rust port of [coderflexx/laravel-ticket](https://github.com/coderflexx/laravel-ticket). It keeps the same tables and column values, so a Rust service and a PHP application can share one database.
+This crate is the Rust port of [coderflexx/laravel-ticket](https://github.com/coderflexx/laravel-ticket). It uses the same table names, columns, and stored values as the PHP package with its default configuration. Its migrations create the tables from scratch, though, so they can't run on a database the PHP package already migrated.
 
 ## Installation
 
@@ -102,7 +102,7 @@ use laravel_ticket::prelude::*;
 
 ### Creating tickets
 
-Tickets are ordinary Laravel Rust models, so you create them with `create!`. `priority`, `status`, `is_resolved`, and `is_locked` have database defaults (low, open, false, false), so you can leave them out:
+Tickets are ordinary Laravel Rust models, so you create them with `create!`. `priority`, `status`, `is_resolved`, and `is_locked` have database defaults (low, open, false, false), so you can leave them out. A new ticket also gets a UUID in `uuid`, which you can use in public URLs instead of the numeric ID:
 
 ```rust,ignore
 use laravel::model::create;
@@ -135,7 +135,7 @@ let urgent = Ticket::query()
 | `Ticket::with_priority(Priority::Normal)` | Tickets with that priority |
 | `Ticket::with_low_priority()`, `with_normal_priority()`, `with_high_priority()` | Shortcuts for the three priorities |
 | `Ticket::owned_by(&user)`, `assigned_to_owner(&agent)` | Tickets a user opened, or that are assigned to them |
-| `Category::visible()`, `hidden()`, and the same on `Label` | Categories and labels by visibility |
+| `Category::visible()`, `hidden()`, `with_visibility(Visibility::Hidden)`, and the same on `Label` | Categories and labels by visibility |
 
 ### Changing a ticket
 
@@ -169,12 +169,15 @@ ticket.unassign().await?;
 
 ### Messages
 
-`message_as_user` adds a message written by the given user. In a handler, pass the signed-in user:
+`message_as_user` adds a message written by the given user. In a handler, pass the signed-in user. The package doesn't decide who may write on a ticket, so check that in your handler or a policy. This one lets the ticket's owner and its assignee reply:
 
 ```rust,ignore
 use laravel::auth::Authenticated;
 
 pub async fn reply(Authenticated(user): Authenticated<User>, ticket: Ticket) -> laravel::Result<Redirect> {
+    let allowed = ticket.user_id == user.id || ticket.assigned_to == Some(user.id);
+    laravel::abort_if(!allowed, 403)?;
+
     ticket.message_as_user(&user, "We are on it.").await?;
 
     Ok(Redirect::back())
@@ -228,8 +231,13 @@ Most of the PHP API carries over with Rust names (`markAsResolved` becomes `mark
 - **`user()`, `assignedToUser()`, and `$message->user` aren't relationships on the package's models**, because the package can't name your `User` model. Use `HasTickets`, an `#[has_many]` field on your own model, or `User::find(message.user_id)`.
 - **Priorities are an enum.** `with_priority` takes a `Priority`, so a typo such as `"hgih"` is a compile error rather than an empty result. A row holding a value outside low, normal, and high fails to load.
 - **`is_resolved()` and `is_locked()` live in the `InteractsWithTickets` trait.** The model already has typed columns named `is_resolved` and `is_locked`, and Rust doesn't let a method share their names on the model itself.
-- **`syncLabels($ids, false)` is `sync_labels_without_detaching`.** It runs in a transaction.
+- **`syncLabels($ids, false)` is `sync_labels_without_detaching`.** It runs in a transaction on the default connection.
+- **New tickets get a UUID.** The PHP package left `uuid` empty.
 - **`assigned_to` is part of the `create_tickets_table` migration** instead of a later migration, and the join tables have foreign keys and a unique index on each pair.
+
+## Example application
+
+[`examples/helpdesk`](examples/helpdesk) is a small Laravel Rust application that installs this crate by path. It registers the provider, runs the migrations, and uses tickets, messages, labels, and assignment from a JSON API and a `tickets:stats` console command. Its README shows how to run it.
 
 ## Running the package's tests
 

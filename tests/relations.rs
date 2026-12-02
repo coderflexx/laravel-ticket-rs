@@ -290,6 +290,13 @@ async fn it_gets_labels_by_visibility(_app: Application) -> laravel::Result<()> 
     assert_eq!(Label::query().count().await?, 13);
     assert_eq!(Label::query().filter(Label::visible()).count().await?, 7);
     assert_eq!(Label::query().filter(Label::hidden()).count().await?, 6);
+    assert_eq!(
+        Label::query()
+            .filter(Label::with_visibility(Visibility::Visible))
+            .count()
+            .await?,
+        7
+    );
 
     Ok(())
 }

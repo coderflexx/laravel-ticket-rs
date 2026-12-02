@@ -1,6 +1,7 @@
 use laravel::db::{self, Condition};
 use laravel::model::{
-    BelongsToMany, Faker, HasMany, IntoCreate, IntoKeys, SyncChanges, create, factory, model,
+    BelongsToMany, Draft, Faker, HasMany, Hooks, IntoCreate, IntoKeys, SyncChanges, create,
+    factory, model,
 };
 use laravel::str::Uuid;
 use laravel::time::Timestamp;
@@ -14,7 +15,9 @@ use crate::owner::HasTickets;
 /// `user_id` holds the key of the user who opened it and `assigned_to` the key of the agent
 /// working on it, if any. Both point at your application's users table; see
 /// [`HasTickets`](crate::HasTickets).
-#[model]
+///
+/// A new ticket gets a version 7 UUID in `uuid` unless you set one yourself.
+#[model(hooks)]
 pub struct Ticket {
     pub id: i64,
     pub uuid: Option<Uuid>,
@@ -258,6 +261,8 @@ impl Ticket {
     }
 
     /// Links `labels` to the ticket and keeps the labels it already had.
+    ///
+    /// The sync and the relinking run in one transaction on the default connection.
     pub async fn sync_labels_without_detaching<K: IntoKeys<Label> + Clone>(
         &self,
         labels: K,
@@ -301,6 +306,8 @@ impl Ticket {
     }
 
     /// Links `categories` to the ticket and keeps the categories it already had.
+    ///
+    /// The sync and the relinking run in one transaction on the default connection.
     pub async fn sync_categories_without_detaching<K: IntoKeys<Category> + Clone>(
         &self,
         categories: K,
@@ -316,6 +323,16 @@ impl Ticket {
             Ok(changes)
         })
         .await
+    }
+}
+
+impl Hooks for Ticket {
+    async fn creating(ticket: &mut Draft<Self>) -> laravel::Result<()> {
+        if ticket.get(Ticket::uuid).and_then(Option::as_ref).is_none() {
+            ticket.set(Ticket::uuid, Some(laravel::str::uuid7()));
+        }
+
+        Ok(())
     }
 }
 
@@ -375,7 +392,7 @@ impl TicketFactory {
         create!(Ticket {
             user_id: fake.number(1..=1_000_000_i64),
             title: fake.sentence(),
-            message: fake.paragraph(),
+            message: fake.sentence(),
         })
     }
 }

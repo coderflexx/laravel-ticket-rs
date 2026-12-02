@@ -48,6 +48,14 @@ async fn it_uses_the_database_defaults_for_new_tickets(_app: Application) -> lar
     assert!(ticket.is_unresolved());
     assert!(ticket.is_unlocked());
     assert_eq!(ticket.assigned_to, None);
+    assert!(ticket.uuid.is_some(), "a new ticket gets a UUID");
+
+    let other = create!(Ticket {
+        user_id: 1,
+        title: "Scanner"
+    })
+    .await?;
+    assert_ne!(ticket.uuid, other.uuid);
 
     Ok(())
 }

@@ -1,0 +1,29 @@
+[package]
+name = "laravel-ticket"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.99"
+description = "Support tickets with messages, categories, and labels for Laravel Rust applications."
+license = "MIT"
+repository = "https://github.com/coderflexx/laravel-ticket-rs"
+readme = "README.md"
+keywords = ["laravel", "tickets", "support", "helpdesk"]
+categories = ["web-programming", "database"]
+include = ["src/**", "database/migrations/**", "build.rs", "Cargo.toml", "README.md", "LICENSE.md"]
+
+[dependencies]
+laravel-rust = { version = "0.1", default-features = false, features = ["database"] }
+serde = { version = "1", features = ["derive"] }
+
+[features]
+# `laravel-rust` needs a database driver to compile its `db` module. An application's own driver
+# feature is merged in by Cargo, so turn the default off if you don't use SQLite.
+default = ["sqlite"]
+sqlite = ["laravel-rust/database-sqlite"]
+postgres = ["laravel-rust/database-postgres"]
+mysql = ["laravel-rust/database-mysql"]
+
+[dev-dependencies]
+laravel-rust = { version = "0.1", default-features = false, features = ["database-sqlite"] }
+serde_json = "1"
+tokio = { version = "1", features = ["macros", "rt-multi-thread"] }

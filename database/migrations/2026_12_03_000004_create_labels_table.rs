@@ -1,0 +1,13 @@
+use laravel::db::AnyTransaction;
+
+pub async fn migrate(tx: &mut AnyTransaction<'_>) -> laravel::Result<()> {
+    tx.schema()
+        .create("labels", |table| {
+            table.id();
+            table.string("name");
+            table.string("slug");
+            table.boolean("is_visible").default(true);
+            table.timestamps();
+        })
+        .await
+}

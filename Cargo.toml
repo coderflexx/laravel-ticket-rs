@@ -9,7 +9,7 @@ repository = "https://github.com/coderflexx/laravel-ticket-rs"
 readme = "README.md"
 keywords = ["laravel", "tickets", "support", "helpdesk"]
 categories = ["web-programming", "database"]
-include = ["src/**", "database/migrations/**", "build.rs", "Cargo.toml", "README.md", "LICENSE.md"]
+include = ["src/**", "database/migrations/**", "build.rs", "Cargo.toml", "README.md", "LICENSE.md", "CHANGELOG.md"]
 
 [dependencies]
 laravel-rust = { version = "0.1", default-features = false, features = ["database"] }

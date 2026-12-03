@@ -6,11 +6,13 @@ This crate is the Rust port of [coderflexx/laravel-ticket](https://github.com/co
 
 ## Installation
 
-Add the crate to your application:
+Add the crate to your application from its GitHub release:
 
 ```bash
-cargo add laravel-ticket
+cargo add laravel-ticket --git https://github.com/coderflexx/laravel-ticket-rs --tag v0.1.0
 ```
+
+The repository is private for now, so Cargo needs your GitHub access to fetch it. Run `gh auth setup-git` once, then set `net.git-fetch-with-cli = true` in `~/.cargo/config.toml` so Cargo uses those credentials.
 
 The crate needs a database driver from `laravel-rust`, and it enables SQLite by default so it compiles on its own. If your application uses PostgreSQL or MySQL, turn the default off and pick your driver instead:
 
